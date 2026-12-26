@@ -1,0 +1,10 @@
+process.env.DATA='/tmp/t.json';const g=require('./server'),assert=require('assert');
+for(const n of [3,4,6,12])for(let k=0;k<50;k++){const[r,h]=g.newRoom('a');for(let i=1;i<n;i++)r.players.push(g.player('p'+i));
+ g.command(r,h,{cmd:'start'});let s=0;
+ while(r.phase!=='over'){assert(++s<20000);
+  if(r.phase==='round')g.command(r,h,{cmd:'next'});
+  else{const a=r.players.find(p=>p.id===(r.choose?r.choose.p:r.players[r.turn].id));
+   g.command(r,a,{move:r.move,...(r.choose?{cmd:'target',target:r.choose.targets[s%r.choose.targets.length]}:{cmd:a.cards.length<4?'hit':'stay'})})}
+  const held=r.tasks.reduce((t,x)=>t+(x.held?.length||0)+(x.c?1:0),0)+(r.choose?1:0);
+  assert.strictEqual(r.deck.length+r.discard.length+held+r.players.reduce((t,p)=>t+p.cards.length,0),94)}}
+console.log('OK: 200 full games, 94 cards conserved')

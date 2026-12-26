@@ -1,0 +1,52 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flip 7</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font:500 15px Tajawal,sans-serif;color:#222;background:#cfe9e1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.35' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .8 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+main{max-width:720px;margin:auto;padding:6px;text-align:center}h1{font:80px Lalezar;color:#17766f;margin:24px 0 0}
+button,input{font:800 16px Tajawal;border-radius:7px;border:1px solid #0004;padding:11px 16px;margin:4px}
+button{background:#285a96;color:#fff;box-shadow:0 3px 5px #0004;cursor:pointer}.red{background:#b02a22}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px}
+.box{background:#f4f6f4e8;border-radius:8px;box-shadow:0 2px 7px #0003;padding:8px;margin-bottom:6px}
+.pl{text-align:start;color:var(--c);margin:0}.pl b{font-size:18px}.pl div{color:#222}.turn{outline:3px solid var(--c)}
+.zone{border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border-radius:7px;margin:4px 0;padding:4px 8px;min-height:150px}
+.zone header{display:flex;justify-content:space-between;color:var(--c);font-weight:800}
+.cards{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.card{flex:none;width:80px;height:122px;box-sizing:border-box;border-radius:8px;background:repeating-conic-gradient(from 0deg at 50% 45%,var(--k) 0 8deg,transparent 8deg 20deg),#f6efd2;box-shadow:2px 3px 3px #0006;padding:7px}
+.card i{display:flex;flex-direction:column;justify-content:space-between;height:100%;background:#f6efd2;border:3px double #a8904a;border-radius:30px/14px;font-style:normal}
+.card b{font:56px/1.5 Lalezar;color:var(--k);text-shadow:2px 2px #0003}.card small{font:800 11px Tajawal;border-block:1px solid #a8904a}
+.back{--k:#d9534f;background-color:#3f9e9a}.back b{font-size:24px;transform:rotate(-12deg)}
+</style><main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const room=new URLSearchParams(location.search).get('room'),key='f7-'+room;
+const colors=['#d32f2f','#2e7d32','#1a23c9','#7b1fa2','#e06c00','#00838f','#ad1457','#5d4037','#455a64','#827717','#4527a0','#00695c'];
+const words='صفر,واحد,اثنان,ثلاثة,أربعة,خمسة,ستة,سبعة,ثمانية,تسعة,عشرة,أحد عشر,اثنا عشر'.split(',');
+const act={F:['❄','تجميد','#2487c4'],T:['٣','اقلب ثلاثاً','#c99400'],S:['♥','فرصة ثانية','#c2334d']};
+const status={active:'نشط',stay:'احتفظ بالنقاط',frozen:'مجمد',bust:'خسر الجولة'};
+let S,sound=true,token=null;try{token=localStorage[key]}catch{}
+function card(c){const[t,n,k]=act[c]||[c,typeof c==='number'?words[c]:'إضافة',typeof c==='number'?`hsl(${c*67} 55% 40%)`:'#d9731a'];
+ return`<span class="card" style="--k:${k}"><i><span></span><b dir="ltr">${t}</b><small>${n}</small></i></span>`}
+async function send(cmd,extra={}){const r=await fetch('/api',{method:'POST',body:JSON.stringify({cmd,room,token,move:S?.move,...extra})}),j=await r.json();
+ if(j.error)return alert(j.error);if(j.token){try{localStorage['f7-'+j.room]=j.token}catch{}location.search='?room='+j.room}}
+function enter(){const n=$('#n').value;send(room?'join':'create',{name:n})}
+function rules(){alert('اسحب بطاقة أو احتفظ بنقاطك. تكرار رقم يُخسرك الجولة.\nسبعة أرقام مختلفة: Flip 7 وتنتهي الجولة مع 15 نقطة إضافية.\nx2 يضاعف مجموع الأرقام فقط، ثم تُضاف بطاقات الإضافة.\nتجميد: يوقف لاعباً ويحفظ نقاطه. اقلب ثلاثاً: يسحب لاعب ثلاث بطاقات. فرصة ثانية: تحميك من تكرار واحد.\nالفائز صاحب أعلى مجموع بعد بلوغ 200.')}
+function home(){$('#app').innerHTML=`<h1>Flip 7</h1><p>اسحب، غامر، ولا تكرر رقماً. من 3 إلى 12 لاعباً.</p><div class="cards" style="justify-content:center">${[3,7,'S'].map(card).join('')}</div>
+<input id="n" placeholder="اسمك المستعار" maxlength="16"><br><button onclick="enter()">${room?'الانضمام إلى الغرفة':'إنشاء غرفة'}</button>${room?'':'<button onclick="join()">الانضمام إلى غرفة</button>'}<button class="red" onclick="rules()">طريقة اللعب</button>`}
+function join(){const l=prompt('الصق رابط الدعوة');const m=l&&l.match(/room=(\w+)/);if(m)location.search='?room='+m[1]}
+function copy(){navigator.clipboard?.writeText(location.href).then(()=>alert('تم النسخ'),()=>0)||prompt('انسخ الرابط',location.href)}
+function beep(){if(!sound)return;try{const a=beep.a||=new AudioContext,o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.07)}catch{}}
+function render(){const host=S.host===S.me,P=S.players,col=i=>`style="--c:${colors[i]}"`,name=id=>esc(P.find(p=>p.id===id).name);
+ const actor=S.choose?.p||S.turn,mine=actor===S.me,me=P.find(p=>p.id===S.me);
+ let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total} • الجولة ${p.score}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase==='lobby'&&p.id!==S.me?`<button class="red" onclick="send('kick',{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
+ if(S.phase==='lobby')mid=`<button onclick="copy()">نسخ رابط الدعوة</button>${host?`<button class="red" ${P.length<3?'disabled style="opacity:.5"':''} onclick="send('start')">ابدأ اللعبة (${P.length}/12)</button>`:'<p>بانتظار المضيف</p>'}`;
+ else if(S.phase!=='play')mid=`<h2>${S.phase==='over'?'🏆 الفائز: '+name(S.winner):'نتيجة الجولة '+S.round}</h2>${[...P].sort((a,b)=>b.last-a.last).map((p,i)=>`<div>${i?'':'⭐ '}${esc(p.name)}: +${p.last} = ${p.total}</div>`).join('')}${host?`<button onclick="send('next')">${S.phase==='over'?'لعبة جديدة':'الجولة التالية'}</button>`:''}`;
+ else{mid=`<b>${mine?'دورك! اختر':'دور '+name(actor)}</b><br>`;
+  if(mine&&S.choose)mid+=`<p>${act[S.choose.c][1]}: اختر لاعباً</p>${S.choose.targets.map(id=>`<button onclick="send('target',{target:'${id}'})">${name(id)}</button>`).join('')}`;
+  else if(mine)mid+=`<button onclick="send('hit')">اسحب بطاقة</button><button class="red" onclick="send('stay')">احتفظ بنقاطك (${me.score})</button>`;
+  else if(host&&!P.find(p=>p.id===actor).online)mid+=`<button onclick="send('skip')">تخطَّ اللاعب الغائب</button>`}
+ $('#app').innerHTML=top+`<div class="box">${mid}<div>${esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'?'':`<div class="cards" style="justify-content:center;align-items:center"><span class="card back" style="--k:#d9534f"><i><span></span><b dir="ltr">FLIP 7</b><small>${S.left}</small></i></span>${S.last!=null?card(S.last):''}</div>`+P.map((p,i)=>`<section class="zone" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header><div class="cards">${p.cards.map(card).join('')}</div></section>`).join(''))+`<button onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button onclick="rules()">طريقة اللعب</button>`}
+if(room&&token){const e=new EventSource(`/events?room=${room}&token=${token}`);
+ e.onmessage=m=>{const n=JSON.parse(m.data);if(S&&n.move!==S.move)beep();S=n;render()};
+ e.addEventListener('kicked',()=>{e.close();delete localStorage[key];location.reload()});
+ e.onerror=()=>{if(e.readyState===2){delete localStorage[key];location.reload()}}}else home();
+</script></html>
