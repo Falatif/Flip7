@@ -8,3 +8,9 @@ for(const n of [3,4,6,12])for(let k=0;k<50;k++){const[r,h]=g.newRoom('a');for(le
   const held=r.tasks.reduce((t,x)=>t+(x.held?.length||0)+(x.c?1:0),0)+(r.choose?1:0);
   assert.strictEqual(r.deck.length+r.discard.length+held+r.players.reduce((t,p)=>t+p.cards.length,0),94)}}
 console.log('OK: 200 full games, 94 cards conserved')
+for(let k=0;k<200;k++){const[r,h]=g.newRoom('a');for(let i=1;i<6;i++)r.players.push(g.player('p'+i));
+ g.command(r,h,{cmd:'timer',sec:30});g.command(r,h,{cmd:'start'});
+ for(let s=0;s<60&&r.phase==='play';s++){const a=r.players.find(p=>p.id===(r.choose?r.choose.p:r.players[r.turn].id));
+  if(a!==h&&s%3===0){r.since=0;g.command(r,h,{cmd:'remove',target:a.id})}
+  else g.command(r,a,{move:r.move,...(r.choose?{cmd:'target',target:r.choose.targets[0]}:{cmd:'hit'})})}}
+console.log('OK: removal')

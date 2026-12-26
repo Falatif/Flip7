@@ -44,18 +44,26 @@ function run(r){while(r.phase==='play'&&!r.choose){
   if(!to.length)r.discard.push(t.c);else if(to.length===1)apply(r,t.c,p,to[0]);
   else r.choose={p:p.id,c:t.c,targets:to.map(x=>x.id)}
  }else if(t.k==='three'&&!t.left)r.tasks.unshift(...t.held.map(c=>({k:'act',p:p.id,c})));
- else{const c=draw(r);log(r,`${p.name} سحب بطاقة`);r.last=c;
+ else{const c=draw(r);r.fx.push({p:p.id,c});log(r,`${p.name} سحب بطاقة`);r.last=c;
   if(t.k==='draw'){if(c==='F'||c==='T')r.tasks.unshift({k:'act',p:p.id,c});else take(r,p,c)}
   else{t.left--;r.tasks.unshift(t);if(c==='F'||c==='T')t.held.push(c);else take(r,p,c);
    if(p.status==='bust'){r.discard.push(...t.held);t.held=[]}}}
 }}
+function remove(r,id){const i=r.players.findIndex(p=>p.id===id),p=r.players[i];
+ r.discard.push(...p.cards);if(r.choose){r.discard.push(r.choose.c);r.choose=null}
+ r.tasks=r.tasks.filter(t=>{if(t.p!==id)return true;r.discard.push(...(t.held||[]),...(t.c?[t.c]:[]));return false});
+ r.players.splice(i,1);if(r.turn>=i)r.turn--;if(r.dealer>=i)r.dealer--;log(r,`أزال المضيف ${p.name} لتأخره`);
+ if(r.players.length<2){r.phase='over';r.winner=r.players[0].id;r.tasks=[]}}
 function command(r,me,b){
- const host=r.host===me.id;
+ const host=r.host===me.id;r.fx=[];
+ if(b.cmd==='timer'){if(!host||![0,30,60,90].includes(b.sec))fail('غير مسموح');r.limit=b.sec;r.since=Date.now();return}
  if(b.cmd==='start'){if(!host||r.phase!=='lobby')fail('المضيف فقط يبدأ');if(r.players.length<3)fail('يلزم 3 لاعبين');
   r.deck=deck();r.dealer=randomInt(r.players.length);startRound(r)}
  else if(b.cmd==='kick'){if(!host||r.phase!=='lobby'||b.target===me.id)fail('غير مسموح');r.players=r.players.filter(p=>p.id!==b.target)}
  else if(b.cmd==='next'){if(!host||!['round','over'].includes(r.phase))fail('غير مسموح');
   if(r.phase==='over'){r.players.forEach(p=>p.total=0);r.round=0}startRound(r)}
+ else if(b.cmd==='remove'){const a=r.choose?r.choose.p:r.players[r.turn]?.id;
+  if(!host||r.phase!=='play'||b.target!==a||a===me.id||!r.limit||Date.now()-r.since<r.limit*1000)fail('لم ينته وقته');remove(r,a)}
  else{if(r.phase!=='play'||b.move!==r.move)fail('تغيّرت حالة اللعبة');
   const actor=get(r,r.choose?r.choose.p:r.players[r.turn].id);
   if(b.cmd==='skip'){if(!host||actor.online)fail('اللاعب متصل');
@@ -66,9 +74,9 @@ function command(r,me,b){
    else if(b.cmd==='hit')r.tasks.push({k:'draw',p:me.id});
    else if(b.cmd==='stay'){me.status='stay';log(r,`${me.name} احتفظ بنقاطه`)}
    else fail('أمر غير معروف')}}
- run(r);r.move++}
+ run(r);r.move++;r.since=Date.now()}
 function view(r,me){return{code:r.code,phase:r.phase,round:r.round,move:r.move,host:r.host,me:me.id,log:r.log,last:r.last,
- left:r.deck.length,choose:r.choose,winner:r.winner,turn:r.players[r.turn]?.id,
+ left:r.deck.length,fx:r.fx,limit:r.limit||0,wait:Math.max(0,(r.limit||0)-(Date.now()-r.since)/1000),choose:r.choose,winner:r.winner,turn:r.players[r.turn]?.id,
  players:r.players.map(({token,...p})=>({...p,score:score(p)}))}}
 function sync(r){r.seen=Date.now();for(const[res,s]of streams)if(s.r===r){
  if(r.players.includes(s.p))res.write(`data: ${JSON.stringify(view(r,s.p))}\n\n`);else{res.write('event: kicked\ndata: 1\n\n');res.end()}}
