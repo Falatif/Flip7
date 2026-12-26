@@ -21,3 +21,7 @@ for(let k=0;k<300;k++){const[r,h]=g.newRoom('a');for(let i=1;i<6;i++)r.players.p
    if(before!==t.id&&r.phase==='play')assert.strictEqual(id(),before)}
   else g.command(r,a,{move:r.move,...(r.choose?{cmd:'target',target:r.choose.targets[0]}:{cmd:'hit'})})}}
 console.log('OK: removal keeps turn')
+{const[r,h]=g.newRoom('a');const b=g.player('b'),c=g.player('c');r.players.push(b,c);g.command(r,h,{cmd:'start'});
+ g.command(r,h,{cmd:'leave'});assert(r.host!==h.id&&r.players.length===2);
+ r.phase='over';const x=r.players.find(p=>p.id===r.host);g.command(r,x,{cmd:'next'});
+ assert(r.phase==='lobby'&&!r.discard.length&&r.players.every(p=>!p.total&&!p.cards.length));console.log('OK: leave + new game')}

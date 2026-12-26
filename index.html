@@ -19,6 +19,11 @@ dialog{border:0;border-radius:18px;width:min(92vw,520px);max-height:85vh;padding
 .card{flex:none;display:block;width:clamp(46px,12vw,80px);filter:drop-shadow(2px 3px 2px #0006)}.card svg{display:block;width:100%}
 .row{display:flex;gap:4px;padding:3px 0;overflow-x:auto;min-height:12px}
 .table{display:flex;gap:8px;align-items:center}.mini{flex:1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mini span{background:#fffe;border-radius:10px;box-shadow:2px 2px 5px #0004;padding:4px 12px;color:var(--c);font-weight:800}
+.win{position:relative;overflow:hidden;background:radial-gradient(circle at top,#2f8f86,#0f4743);color:#fff;border-radius:14px;padding:16px}
+.win h2{font:46px Lalezar;margin:0;color:#ffd75e}.win p{margin:4px}.crown{font-size:72px;line-height:1;color:#ffd75e}.pts{display:block;font:34px Lalezar}
+.rank{display:flex;gap:10px;background:#fff2;border-radius:10px;padding:8px 12px;margin:5px 0;position:relative}.rank span:nth-child(2){flex:1;text-align:start}
+.win s{position:absolute;top:-20px;width:9px;height:14px;border:1px solid #fff;border-radius:2px;animation:fall 3s linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(700px) rotate(540deg)}}
 </style><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -68,16 +73,22 @@ function fly({p,c}){
  await go(at(mx,my,2),at(t.left-40*(1-s),t.top-61*(1-s),s,1,0),380);e.remove();if(el)el.style.visibility=''})}
 function render(){const host=S.host===S.me,P=S.players,col=i=>`style="--c:${colors[i]}"`,name=id=>esc(P.find(p=>p.id===id).name);
  const actor=S.choose?.p||S.turn,mine=actor===S.me,me=P.find(p=>p.id===S.me);
- let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total} • الجولة ${p.score}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase!=='over'&&p.id!==S.me?`<button class="red" onclick="${S.phase==='lobby'?`send('kick'`:`confirm('إزالة هذا اللاعب من اللعبة؟')&&send('remove'`},{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
+ let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase!=='over'&&p.id!==S.me?`<button class="red" onclick="${S.phase==='lobby'?`send('kick'`:`confirm('إزالة هذا اللاعب من اللعبة؟')&&send('remove'`},{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
  if(S.phase==='lobby')mid=`${host?`<p>وقت الدور: ${[0,30,60,90].map(t=>`<button class="${S.limit===t?'':'ghost'}" onclick="send('timer',{sec:${t}})">${t?t+' ث':'بلا وقت'}</button>`).join('')}</p>`:''}<button onclick="copy()">نسخ رابط الدعوة</button>${host?`<button class="red" ${P.length<3?'disabled style="opacity:.5"':''} onclick="send('start')">ابدأ اللعبة (${P.length}/12)</button>`:'<p>بانتظار المضيف</p>'}`;
- else if(S.phase!=='play')mid=`<h2>${S.phase==='over'?'🏆 الفائز: '+name(S.winner):'نتيجة الجولة '+S.round}</h2>${[...P].sort((a,b)=>b.last-a.last).map((p,i)=>`<div>${i?'':'⭐ '}${esc(p.name)}: +${p.last} = ${p.total}</div>`).join('')}${host?`<button onclick="send('next')">${S.phase==='over'?'لعبة جديدة':'الجولة التالية'}</button>`:''}`;
+ else if(S.phase==='over'){const rank=[...P].sort((a,b)=>b.total-a.total),w=P.find(p=>p.id===S.winner)||rank[0];
+  mid=`<div class="win">${[...Array(14)].map((_,i)=>`<s style="left:${i*7+2}%;animation-delay:${i%5*.4}s;background:${colors[i%12]}"></s>`).join('')}<div class="crown">♛</div><p>بطل اللعبة</p><h2>${esc(w.name)}</h2><b class="pts">${w.total}</b>
+  ${rank.map((p,i)=>`<div class="rank"><span>${i+1}</span><span>${esc(p.name)}</span><span>${p.total}</span></div>`).join('')}${host?`<button onclick="send('next')">لعبة جديدة</button>`:'<p>بانتظار المضيف لبدء لعبة جديدة</p>'}</div>`}
+ else if(S.phase==='round'){const w=[...P].sort((a,b)=>b.last-a.last)[0];
+  mid=`<b>⭐ نجم الجولة ${S.round}: ${esc(w.name)} <span dir="ltr">+${w.last||0}</span></b><br>${host?`<button onclick="send('next')">الجولة التالية</button>`:'بانتظار المضيف'}`}
  else{mid=`<b>${mine?'دورك! اختر':'دور '+name(actor)}</b> <span id="clock"></span><br>`;
   if(mine&&S.choose)mid+=`<p>${act[S.choose.c][1]}: اختر لاعباً</p>${S.choose.targets.map(id=>`<button onclick="send('target',{target:'${id}'})">${name(id)}</button>`).join('')}`;
   else if(mine)mid+=`<button onclick="send('hit')">اسحب بطاقة</button><button class="red" onclick="send('stay')">احتفظ بنقاطك (${me.score})</button>`;
   else if(host&&!P.find(p=>p.id===actor).online)mid+=`<button onclick="send('skip')">تخطَّ اللاعب الغائب</button>`}
- $('#app').innerHTML=top+`<div class="box bar">${mid}<div>${esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'?'':`<div class="table"><span id="deck">${back(S.left)}</span><div class="mini">${P.map((p,i)=>`<span ${col(i)}>${esc(p.name)}: ${p.score}</span>`).join('')}</div></div>`+P.map((p,i)=>{const row=a=>`<div class="row">${a.map(c=>card(c).replace('<span',`<span data-c="${c}"`)).join('')}</div>`;
-return`<section class="zone" data-p="${p.id}" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header>${row([...(p.acts||[]),...p.cards.filter(c=>typeof c!=='number')])}${row(p.cards.filter(c=>typeof c==='number'))}</section>`}).join(''))+`<button class="ghost" onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button class="ghost" onclick="rules()">طريقة اللعب</button>`;tick()}
-if(room&&token){const e=new EventSource(`/events?room=${room}&token=${token}`);
+ $('#app').innerHTML=top+`<div class="box ${S.phase==='over'?'':'bar'}">${mid}<div>${S.phase==='over'?'':esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'||S.phase==='over'?'':`<div class="table"><span id="deck">${back(S.left)}</span><div class="mini">${P.map((p,i)=>`<span ${col(i)}>${esc(p.name)}: ${p.score}</span>`).join('')}</div></div>`+P.map((p,i)=>{const row=a=>`<div class="row">${a.map(c=>card(c).replace('<span',`<span data-c="${c}"`)).join('')}</div>`;
+return`<section class="zone" data-p="${p.id}" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header>${row([...(p.acts||[]),...p.cards.filter(c=>typeof c!=='number')])}${row(p.cards.filter(c=>typeof c==='number'))}</section>`}).join(''))+`<button class="red" onclick="leave()">خروج</button><button class="ghost" onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button class="ghost" onclick="rules()">طريقة اللعب</button>`;tick()}
+let es;
+async function leave(){if(!confirm('الخروج من اللعبة؟'))return;es.close();await fetch('/api',{method:'POST',body:JSON.stringify({cmd:'leave',room,token})});delete localStorage[key];location.href=location.pathname}
+if(room&&token){const e=es=new EventSource(`/events?room=${room}&token=${token}`);
  e.onmessage=m=>{const n=JSON.parse(m.data);const fresh=S&&n.move!==S.move;S=n;end=Date.now()+n.wait*1000;render();if(fresh)n.fx.forEach(fly)};
  e.addEventListener('kicked',()=>{e.close();delete localStorage[key];location.reload()});
  e.onerror=()=>{if(e.readyState===2){delete localStorage[key];location.reload()}}}else home();

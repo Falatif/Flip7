@@ -53,7 +53,7 @@ function remove(r,id){const i=r.players.findIndex(p=>p.id===id),p=r.players[i];
  r.discard.push(...p.cards);const c=r.choose;
  if(c){c.targets=c.targets.filter(x=>x!==id);if(c.p===id||!c.targets.length){r.discard.push(c.c);r.choose=null}}
  r.tasks=r.tasks.filter(t=>{if(t.p!==id)return true;r.discard.push(...(t.held||[]),...(t.c?[t.c]:[]));return false});
- r.players.splice(i,1);if(r.turn>=i)r.turn--;if(r.dealer>=i)r.dealer--;log(r,`أزال المضيف ${p.name}`);
+ r.players.splice(i,1);if(r.turn>=i)r.turn--;if(r.dealer>=i)r.dealer--;log(r,`خرج ${p.name}`);
  if(r.players.length<2){r.phase='over';r.winner=r.players[0].id;r.tasks=[]}}
 function command(r,me,b){
  const host=r.host===me.id;r.fx=[];
@@ -62,9 +62,14 @@ function command(r,me,b){
   r.deck=deck();r.dealer=randomInt(r.players.length);startRound(r)}
  else if(b.cmd==='kick'){if(!host||r.phase!=='lobby'||b.target===me.id)fail('غير مسموح');r.players=r.players.filter(p=>p.id!==b.target)}
  else if(b.cmd==='next'){if(!host||!['round','over'].includes(r.phase))fail('غير مسموح');
-  if(r.phase==='over'){r.players.forEach(p=>p.total=0);r.round=0}startRound(r)}
- else if(b.cmd==='remove'){if(!host||!['play','round'].includes(r.phase)||b.target===me.id||!get(r,b.target))fail('غير مسموح');
-  const waiting=!r.choose&&!r.tasks.length,was=r.players[r.turn]?.id===b.target;remove(r,b.target);
+  if(r.phase==='over'){r.phase='lobby';r.round=0;r.winner=null;r.deck=[];r.discard=[];r.tasks=[];r.choose=null;r.log=[];
+   for(const p of r.players){p.total=0;p.cards=[];p.acts=[];p.status='active'}}
+  else{if(r.players.length<2)fail('يلزم لاعبان');startRound(r)}}
+ else if(b.cmd==='remove'||b.cmd==='leave'){const id=b.cmd==='leave'?me.id:b.target;
+  if(b.cmd==='remove'&&(!host||id===me.id||!get(r,id)))fail('غير مسموح');
+  if(r.host===id)r.host=(r.players.find(p=>p.id!==id&&p.online)||r.players.find(p=>p.id!==id)||me).id;
+  if(r.phase==='lobby'){r.players=r.players.filter(p=>p.id!==id);if(!r.players.length)delete rooms[r.code];r.move++;return}
+  const waiting=!r.choose&&!r.tasks.length,was=r.players[r.turn]?.id===id;remove(r,id);
   if(r.phase!=='play'||(waiting&&!was)){r.move++;return}}
  else{if(r.phase!=='play'||b.move!==r.move)fail('تغيّرت حالة اللعبة');
   const actor=get(r,r.choose?r.choose.p:r.players[r.turn].id);
