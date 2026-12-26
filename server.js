@@ -88,7 +88,7 @@ function view(r,me){return{code:r.code,phase:r.phase,round:r.round,move:r.move,h
 function sync(r){r.seen=Date.now();for(const[res,s]of streams)if(s.r===r){
  if(r.players.includes(s.p))res.write(`data: ${JSON.stringify(view(r,s.p))}\n\n`);else{res.write('event: kicked\ndata: 1\n\n');res.end()}}
  fs.writeFile(FILE,JSON.stringify(rooms),()=>{})}
-const newRoom=name=>{const p=player(name),code=randomUUID().replace(/-/g,'').slice(0,10);
+const newRoom=name=>{const p=player(name),code=(()=>{let c;do c=String(randomInt(10000,100000));while(rooms[c]);return c})();
  return[rooms[code]={code,host:p.id,players:[p],phase:'lobby',round:0,move:0,dealer:0,turn:0,deck:[],discard:[],tasks:[],log:[],seen:Date.now()},p]};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');

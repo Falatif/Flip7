@@ -24,6 +24,7 @@ dialog{border:0;border-radius:18px;width:min(92vw,520px);max-height:85vh;padding
 .rank{display:flex;gap:10px;background:#fff2;border-radius:10px;padding:8px 12px;margin:5px 0;position:relative}.rank span:nth-child(2){flex:1;text-align:start}
 .win s{position:absolute;top:-20px;width:9px;height:14px;border:1px solid #fff;border-radius:2px;animation:fall 3s linear infinite;pointer-events:none}
 @keyframes fall{to{transform:translateY(700px) rotate(540deg)}}
+.code{font:56px Lalezar;letter-spacing:10px;color:#17766f}
 </style><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -53,9 +54,9 @@ function rules(){const step=(cs,t,d)=>`<div class="step"><div class="cards">${cs
  step([1,2],'Flip 7','سبعة أرقام مختلفة تنهي الجولة وتمنحك +15.')+`<form method="dialog"><button>فهمت</button></form>`;
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()}
 function home(){$('#app').innerHTML=`<h1>Flip 7</h1><p>اسحب، غامر، ولا تكرر رقماً. من 3 إلى 12 لاعباً.</p><div class="cards" style="justify-content:center">${[3,7,'S'].map(card).join('')}</div>
-<input id="n" placeholder="اسمك المستعار" maxlength="16"><br><button onclick="enter()">${room?'الانضمام إلى الغرفة':'إنشاء غرفة'}</button>${room?'':'<button onclick="join()">الانضمام إلى غرفة</button>'}<button class="red" onclick="rules()">طريقة اللعب</button>`}
-function join(){const l=prompt('الصق رابط الدعوة');const m=l&&l.match(/room=(\w+)/);if(m)location.search='?room='+m[1]}
-function copy(){navigator.clipboard?.writeText(location.href).then(()=>alert('تم النسخ'),()=>0)||prompt('انسخ الرابط',location.href)}
+<div class="box"><input id="n" placeholder="اسمك المستعار" maxlength="16"><br>${room?'<button onclick="enter()">الانضمام إلى الغرفة</button>':`<button onclick="enter()">إنشاء غرفة جديدة</button><p>أو ادخل برمز من صديقك</p><input id="k" inputmode="numeric" maxlength="5" size="8" placeholder="رمز الدخول"><button onclick="join()">دخول</button>`}</div><button class="ghost" onclick="rules()">طريقة اللعب</button>`}
+function join(){const k=$('#k').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();if(!k)return alert('اكتب رمز الدخول');send('join',{name:$('#n').value,room:k})}
+function copy(){navigator.clipboard?.writeText(S.code).then(()=>alert('تم نسخ الرمز'),()=>0)}
 function beep(){if(!sound)return;try{const a=beep.a||=new AudioContext,o=a.createOscillator();o.connect(a.destination);o.start();o.stop(a.currentTime+.07)}catch{}}
 let end=0,queue=Promise.resolve();
 function tick(){const c=$('#clock');if(!c||!S.limit)return;const t=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent='⏱ '+t;const b=$('#rm');if(b)b.hidden=t>0}
@@ -74,7 +75,7 @@ function fly({p,c}){
 function render(){const host=S.host===S.me,P=S.players,col=i=>`style="--c:${colors[i]}"`,name=id=>esc(P.find(p=>p.id===id).name);
  const actor=S.choose?.p||S.turn,mine=actor===S.me,me=P.find(p=>p.id===S.me);
  let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase!=='over'&&p.id!==S.me?`<button class="red" onclick="${S.phase==='lobby'?`send('kick'`:`confirm('إزالة هذا اللاعب من اللعبة؟')&&send('remove'`},{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
- if(S.phase==='lobby')mid=`${host?`<p>وقت الدور: ${[0,30,60,90].map(t=>`<button class="${S.limit===t?'':'ghost'}" onclick="send('timer',{sec:${t}})">${t?t+' ث':'بلا وقت'}</button>`).join('')}</p>`:''}<button onclick="copy()">نسخ رابط الدعوة</button>${host?`<button class="red" ${P.length<3?'disabled style="opacity:.5"':''} onclick="send('start')">ابدأ اللعبة (${P.length}/12)</button>`:'<p>بانتظار المضيف</p>'}`;
+ if(S.phase==='lobby')mid=`${host?`<p>وقت الدور: ${[0,30,60,90].map(t=>`<button class="${S.limit===t?'':'ghost'}" onclick="send('timer',{sec:${t}})">${t?t+' ث':'بلا وقت'}</button>`).join('')}</p>`:''}<p>رمز الدخول</p><div class="code" dir="ltr">${S.code}</div><button class="ghost" onclick="copy()">نسخ الرمز</button><br>${host?`<button class="red" ${P.length<3?'disabled style="opacity:.5"':''} onclick="send('start')">ابدأ اللعبة (${P.length}/12)</button>`:'<p>بانتظار المضيف</p>'}`;
  else if(S.phase==='over'){const rank=[...P].sort((a,b)=>b.total-a.total),w=P.find(p=>p.id===S.winner)||rank[0];
   mid=`<div class="win">${[...Array(14)].map((_,i)=>`<s style="left:${i*7+2}%;animation-delay:${i%5*.4}s;background:${colors[i%12]}"></s>`).join('')}<div class="crown">♛</div><p>بطل اللعبة</p><h2>${esc(w.name)}</h2><b class="pts">${w.total}</b>
   ${rank.map((p,i)=>`<div class="rank"><span>${i+1}</span><span>${esc(p.name)}</span><span>${p.total}</span></div>`).join('')}${host?`<button onclick="send('next')">لعبة جديدة</button>`:'<p>بانتظار المضيف لبدء لعبة جديدة</p>'}</div>`}
@@ -84,7 +85,7 @@ function render(){const host=S.host===S.me,P=S.players,col=i=>`style="--c:${colo
   if(mine&&S.choose)mid+=`<p>${act[S.choose.c][1]}: اختر لاعباً</p>${S.choose.targets.map(id=>`<button onclick="send('target',{target:'${id}'})">${name(id)}</button>`).join('')}`;
   else if(mine)mid+=`<button onclick="send('hit')">اسحب بطاقة</button><button class="red" onclick="send('stay')">احتفظ بنقاطك (${me.score})</button>`;
   else if(host&&!P.find(p=>p.id===actor).online)mid+=`<button onclick="send('skip')">تخطَّ اللاعب الغائب</button>`}
- $('#app').innerHTML=top+`<div class="box ${S.phase==='over'?'':'bar'}">${mid}<div>${S.phase==='over'?'':esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'||S.phase==='over'?'':`<div class="table"><span id="deck">${back(S.left)}</span><div class="mini">${P.map((p,i)=>`<span ${col(i)}>${esc(p.name)}: ${p.score}</span>`).join('')}</div></div>`+P.map((p,i)=>{const row=a=>`<div class="row">${a.map(c=>card(c).replace('<span',`<span data-c="${c}"`)).join('')}</div>`;
+ $('#app').innerHTML=top+`<div class="box ${S.phase==='over'?'':'bar'}">${mid}</div>`+(S.phase==='lobby'||S.phase==='over'?'':`<div class="table"><span id="deck">${back(S.left)}</span><div class="mini">${P.map((p,i)=>`<span ${col(i)}>${esc(p.name)}: ${p.score}</span>`).join('')}</div></div>`+P.map((p,i)=>{const row=a=>`<div class="row">${a.map(c=>card(c).replace('<span',`<span data-c="${c}"`)).join('')}</div>`;
 return`<section class="zone" data-p="${p.id}" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header>${row([...(p.acts||[]),...p.cards.filter(c=>typeof c!=='number')])}${row(p.cards.filter(c=>typeof c==='number'))}</section>`}).join(''))+`<button class="red" onclick="leave()">خروج</button><button class="ghost" onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button class="ghost" onclick="rules()">طريقة اللعب</button>`;tick()}
 let es;
 async function leave(){if(!confirm('الخروج من اللعبة؟'))return;es.close();await fetch('/api',{method:'POST',body:JSON.stringify({cmd:'leave',room,token})});delete localStorage[key];location.href=location.pathname}
