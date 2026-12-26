@@ -14,3 +14,10 @@ for(let k=0;k<200;k++){const[r,h]=g.newRoom('a');for(let i=1;i<6;i++)r.players.p
   if(a!==h&&s%3===0){r.since=0;g.command(r,h,{cmd:'remove',target:a.id})}
   else g.command(r,a,{move:r.move,...(r.choose?{cmd:'target',target:r.choose.targets[0]}:{cmd:'hit'})})}}
 console.log('OK: removal')
+for(let k=0;k<300;k++){const[r,h]=g.newRoom('a');for(let i=1;i<6;i++)r.players.push(g.player('p'+i));
+ g.command(r,h,{cmd:'start'});
+ for(let s=0;s<80&&r.phase==='play';s++){const id=()=>r.choose?r.choose.p:r.players[r.turn].id,a=r.players.find(p=>p.id===id());
+  if(s%4===3&&r.players.length>2){const t=r.players[1+k%(r.players.length-1)],before=id();g.command(r,h,{cmd:'remove',target:t.id});
+   if(before!==t.id&&r.phase==='play')assert.strictEqual(id(),before)}
+  else g.command(r,a,{move:r.move,...(r.choose?{cmd:'target',target:r.choose.targets[0]}:{cmd:'hit'})})}}
+console.log('OK: removal keeps turn')

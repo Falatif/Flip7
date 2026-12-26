@@ -15,22 +15,28 @@ input{border:2px solid #17766f55;text-align:center}button{background:linear-grad
 .cards{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
 dialog{border:0;border-radius:18px;width:min(92vw,520px);max-height:85vh;padding:14px;text-align:center}dialog::backdrop{background:#0008}
 .step{display:flex;gap:10px;align-items:center;text-align:start;background:#eef7f4;border-radius:14px;padding:8px;margin:8px 0}.step h3{margin:0;color:#17766f}.step p{margin:2px 0}
-.fly{position:fixed;z-index:9;pointer-events:none}
-.card{flex:none;width:80px;height:122px;box-sizing:border-box;border-radius:8px;background:repeating-conic-gradient(from 0deg at 50% 45%,var(--k) 0 8deg,transparent 8deg 20deg),#f6efd2;box-shadow:2px 3px 3px #0006;padding:7px}
-.card i{display:flex;flex-direction:column;justify-content:space-between;height:100%;background:#f6efd2;border:3px double #a8904a;border-radius:30px/14px;font-style:normal}
-.card b{font:56px/1.5 Lalezar;color:var(--k);text-shadow:2px 2px #0003}.card small{font:800 11px Tajawal;border-block:1px solid #a8904a}
-.back{--k:#d9534f;background-color:#3f9e9a}.back b{font-size:24px;transform:rotate(-12deg)}
+.fly{position:fixed;left:0;top:0;z-index:9;pointer-events:none}.fly .card{width:80px}
+.card{flex:none;display:block;width:clamp(46px,12vw,80px);filter:drop-shadow(2px 3px 2px #0006)}.card svg{display:block;width:100%}
+.row{display:flex;gap:4px;padding:3px 0;overflow-x:auto;min-height:12px}
+.table{display:flex;gap:8px;align-items:center}.mini{flex:1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mini span{background:#fffe;border-radius:10px;box-shadow:2px 2px 5px #0004;padding:4px 12px;color:var(--c);font-weight:800}
 </style><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const room=new URLSearchParams(location.search).get('room'),key='f7-'+room;
 const colors=['#d32f2f','#2e7d32','#1a23c9','#7b1fa2','#e06c00','#00838f','#ad1457','#5d4037','#455a64','#827717','#4527a0','#00695c'];
 const words='صفر,واحد,اثنان,ثلاثة,أربعة,خمسة,ستة,سبعة,ثمانية,تسعة,عشرة,أحد عشر,اثنا عشر'.split(',');
-const act={F:['❄','تجميد','#2487c4'],T:['٣','اقلب ثلاثاً','#c99400'],S:['♥','فرصة ثانية','#c2334d']};
+const act={F:['❄','تجميد','#2f86c5'],T:['⚡','اقلب ثلاثاً','#e3b60f'],S:['♥','فرصة ثانية','#cc3b44']};
 const status={active:'نشط',stay:'احتفظ بالنقاط',frozen:'مجمد',bust:'خسر الجولة'};
 let S,sound=true,token=null;try{token=localStorage[key]}catch{}
-function card(c){const[t,n,k]=act[c]||[c,typeof c==='number'?words[c]:'إضافة',typeof c==='number'?`hsl(${c*67} 55% 40%)`:'#d9731a'];
- return`<span class="card" style="--k:${k}"><i><span></span><b dir="ltr">${t}</b><small>${n}</small></i></span>`}
+const tx=(x,y,s,t,f,ex='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Lalezar,Tajawal" font-size="${s}" fill="${f}" ${ex}>${t}</text>`;
+const frame=(bg,line,body)=>`<span class="card"><svg viewBox="0 0 80 122" direction="ltr"><rect width="80" height="122" rx="7" fill="${bg}"/><path d="M5 12L12 5H27Q40 17 53 5H68L75 12V110L68 117H53Q40 105 27 117H12L5 110Z" fill="none" stroke="${line}" stroke-width="1.5"/><rect x="9" y="14" width="62" height="94" rx="3" fill="none" stroke="${line}" stroke-width=".7"/>${body}</svg></span>`;
+function card(c){
+ if(typeof c==='number'){const k=`hsl(${(c*67+10)%360} 55% 45%)`,fan=x=>[-60,-30,0,30,60].map(a=>`<ellipse cx="${x}" cy="47" rx="3.5" ry="19" fill="${k}" opacity=".75" transform="rotate(${(x<40?1:-1)*(90+a)} ${x} 61)"/>`).join('');
+  return frame('#f7efd0','#a8904a',fan(8)+fan(72)+tx(42,84,c>9?58:68,c,'#0003')+tx(40,82,c>9?58:68,c,k,'stroke="#fff8e0" stroke-width="4" paint-order="stroke"')+`<path d="M11 93H69L65 100L69 107H11L15 100Z" fill="#fff8e0" stroke="#a8904a"/>`+tx(40,104,11,words[c],'#6d5a28'))}
+ if(!act[c])return frame('#ee9d2b','#fff3cf',`<path d="M24 36Q40 14 56 36Z M24 86Q40 108 56 86Z" fill="#c8432f"/>`+tx(40,76,44,c,'#c8432f','stroke="#fff3cf" stroke-width="6" paint-order="stroke"')+tx(40,103,10,'إضافة','#7a3b10'));
+ const[icon,name,bg]=act[c],w=name.split(' ');
+ return frame(bg,'#fff3cf',tx(40,38,26,icon,'#fff3cf')+tx(40,105,24,icon,'#fff3cf')+`<g transform="rotate(-14 40 61)"><rect x="-4" y="43" width="88" height="38" fill="#fff8e0"/>${w.length>1?tx(40,59,16,w[0],'#333')+tx(40,76,16,w[1],'#333'):tx(40,68,20,name,'#333')}</g>`)}
+const back=n=>frame('#4aa7a1','#f7efd0',`<path d="M16 40L22 22L34 36L40 18L46 36L58 22L64 40Z" fill="#d9534f"/><g transform="rotate(-14 40 61)"><rect x="-4" y="47" width="88" height="28" fill="#f7efd0"/>${tx(40,69,23,'FLIP 7','#d9534f')}</g>`+(n===''?'':`<circle cx="40" cy="96" r="10" fill="#fff"/>`+tx(40,101,13,n,'#222')));
 async function send(cmd,extra={}){const r=await fetch('/api',{method:'POST',body:JSON.stringify({cmd,room,token,move:S?.move,...extra})}),j=await r.json();
  if(j.error)return alert(j.error);if(j.token){try{localStorage['f7-'+j.room]=j.token}catch{}location.search='?room='+j.room}}
 function enter(){const n=$('#n').value;send(room?'join':'create',{name:n})}
@@ -49,23 +55,28 @@ function beep(){if(!sound)return;try{const a=beep.a||=new AudioContext,o=a.creat
 let end=0,queue=Promise.resolve();
 function tick(){const c=$('#clock');if(!c||!S.limit)return;const t=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent='⏱ '+t;const b=$('#rm');if(b)b.hidden=t>0}
 setInterval(tick,500);
-function fly({p,c}){queue=queue.then(async()=>{const d=$('#deck')?.getBoundingClientRect(),z=$(`[data-p="${p}"]`)?.getBoundingClientRect();if(!d||!z||document.hidden)return;
- const e=document.createElement('div');e.className='fly';e.innerHTML=card(c);document.body.append(e);beep();
- const at=(x,y,s)=>({transform:`translate(${x}px,${y}px) scale(${s})`});e.style.left=e.style.top=0;
- const mid=at(innerWidth/2-40,innerHeight/2-61,1.6);
- await e.animate([at(d.left,d.top,1),mid],{duration:300,fill:'forwards'}).finished;
- await e.animate([mid,mid],{duration:450}).finished;
- await e.animate([mid,at(z.right-100,z.top+25,1)],{duration:350,fill:'forwards'}).finished;e.remove()})}
+function fly({p,c}){
+ const z=$(`[data-p="${p}"]`),el=z&&[...z.querySelectorAll(`[data-c="${c}"]`)].filter(x=>!x.dataset.busy).pop();
+ if(el){el.dataset.busy=1;el.style.visibility='hidden'}
+ queue=queue.then(async()=>{const d=$('#deck')?.getBoundingClientRect();if(!d||!z||document.hidden){if(el)el.style.visibility='';return}
+ const e=document.createElement('div');e.className='fly';e.innerHTML=back('');document.body.append(e);beep();
+ const at=(x,y,s,f=1,r=0)=>({transform:`translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) scaleX(${f})`}),mx=innerWidth/2-40,my=innerHeight/2-61;
+ const go=(a,b,t)=>e.animate([a,b],{duration:t,easing:'ease-in-out',fill:'forwards'}).finished;
+ await go(at(d.left,d.top,d.width/80),at(mx,my,1.9,0),280);e.innerHTML=card(c);
+ await go(at(mx,my,1.9,0),at(mx,my,1.9),180);await go(at(mx,my,1.9),at(mx,my,2),450);
+ const now=$(`[data-p="${p}"]`),t=(el?.isConnected?el:now.querySelector('header')).getBoundingClientRect(),s=el?.isConnected?t.width/80:.6;
+ await go(at(mx,my,2),at(t.left-40*(1-s),t.top-61*(1-s),s,1,0),380);e.remove();if(el)el.style.visibility=''})}
 function render(){const host=S.host===S.me,P=S.players,col=i=>`style="--c:${colors[i]}"`,name=id=>esc(P.find(p=>p.id===id).name);
  const actor=S.choose?.p||S.turn,mine=actor===S.me,me=P.find(p=>p.id===S.me);
- let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total} • الجولة ${p.score}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase==='lobby'&&p.id!==S.me?`<button class="red" onclick="send('kick',{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
+ let top=`<div class="grid">${P.map((p,i)=>`<div class="box pl ${S.phase==='play'&&p.id===actor?'turn':''}" ${col(i)}><b>${esc(p.name)}</b> ${p.id===S.host?'♛':''}<div>المجموع ${p.total} • الجولة ${p.score}</div><div>${p.online?'🟢 متصل':'⚪ غير متصل'}</div>${host&&S.phase!=='over'&&p.id!==S.me?`<button class="red" onclick="${S.phase==='lobby'?`send('kick'`:`confirm('إزالة هذا اللاعب من اللعبة؟')&&send('remove'`},{target:'${p.id}'})">إزالة</button>`:''}</div>`).join('')}</div>`,mid;
  if(S.phase==='lobby')mid=`${host?`<p>وقت الدور: ${[0,30,60,90].map(t=>`<button class="${S.limit===t?'':'ghost'}" onclick="send('timer',{sec:${t}})">${t?t+' ث':'بلا وقت'}</button>`).join('')}</p>`:''}<button onclick="copy()">نسخ رابط الدعوة</button>${host?`<button class="red" ${P.length<3?'disabled style="opacity:.5"':''} onclick="send('start')">ابدأ اللعبة (${P.length}/12)</button>`:'<p>بانتظار المضيف</p>'}`;
  else if(S.phase!=='play')mid=`<h2>${S.phase==='over'?'🏆 الفائز: '+name(S.winner):'نتيجة الجولة '+S.round}</h2>${[...P].sort((a,b)=>b.last-a.last).map((p,i)=>`<div>${i?'':'⭐ '}${esc(p.name)}: +${p.last} = ${p.total}</div>`).join('')}${host?`<button onclick="send('next')">${S.phase==='over'?'لعبة جديدة':'الجولة التالية'}</button>`:''}`;
- else{mid=`<b>${mine?'دورك! اختر':'دور '+name(actor)}</b> <span id="clock"></span><br>${host&&!mine&&S.limit?`<button id="rm" class="red" hidden onclick="confirm('إزالة اللاعب من اللعبة؟')&&send('remove',{target:'${actor}'})">إزالة ${name(actor)} (انتهى وقته)</button>`:''}`;
+ else{mid=`<b>${mine?'دورك! اختر':'دور '+name(actor)}</b> <span id="clock"></span><br>`;
   if(mine&&S.choose)mid+=`<p>${act[S.choose.c][1]}: اختر لاعباً</p>${S.choose.targets.map(id=>`<button onclick="send('target',{target:'${id}'})">${name(id)}</button>`).join('')}`;
   else if(mine)mid+=`<button onclick="send('hit')">اسحب بطاقة</button><button class="red" onclick="send('stay')">احتفظ بنقاطك (${me.score})</button>`;
   else if(host&&!P.find(p=>p.id===actor).online)mid+=`<button onclick="send('skip')">تخطَّ اللاعب الغائب</button>`}
- $('#app').innerHTML=top+`<div class="box bar">${mid}<div>${esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'?'':`<div class="cards" style="justify-content:center;align-items:center"><span id="deck" class="card back" style="--k:#d9534f"><i><span></span><b dir="ltr">FLIP 7</b><small>${S.left}</small></i></span></div>`+P.map((p,i)=>`<section class="zone" data-p="${p.id}" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header><div class="cards">${p.cards.map(card).join('')}</div></section>`).join(''))+`<button class="ghost" onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button class="ghost" onclick="rules()">طريقة اللعب</button>`;tick()}
+ $('#app').innerHTML=top+`<div class="box bar">${mid}<div>${esc(S.log[0]||'')}</div></div>`+(S.phase==='lobby'?'':`<div class="table"><span id="deck">${back(S.left)}</span><div class="mini">${P.map((p,i)=>`<span ${col(i)}>${esc(p.name)}: ${p.score}</span>`).join('')}</div></div>`+P.map((p,i)=>{const row=a=>`<div class="row">${a.map(c=>card(c).replace('<span',`<span data-c="${c}"`)).join('')}</div>`;
+return`<section class="zone" data-p="${p.id}" ${col(i)}><header><span>${esc(p.name)} (${status[p.status]})</span><span>${p.score}</span></header>${row([...(p.acts||[]),...p.cards.filter(c=>typeof c!=='number')])}${row(p.cards.filter(c=>typeof c==='number'))}</section>`}).join(''))+`<button class="ghost" onclick="sound=!sound;render()">الصوت: ${sound?'يعمل':'مغلق'}</button><button class="ghost" onclick="rules()">طريقة اللعب</button>`;tick()}
 if(room&&token){const e=new EventSource(`/events?room=${room}&token=${token}`);
  e.onmessage=m=>{const n=JSON.parse(m.data);const fresh=S&&n.move!==S.move;S=n;end=Date.now()+n.wait*1000;render();if(fresh)n.fx.forEach(fly)};
  e.addEventListener('kicked',()=>{e.close();delete localStorage[key];location.reload()});

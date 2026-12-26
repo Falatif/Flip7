@@ -15,7 +15,7 @@ function score(p){if(p.status==='bust')return 0;const n=nums(p);
  for(const c of p.cards)if(c[0]==='+')s+=+c;return s+(n.length===7?15:0)}
 const log=(r,m)=>{r.log=[m,...r.log].slice(0,5)};
 function draw(r){if(!r.deck.length){r.deck=shuffle(r.discard);r.discard=[]}return r.deck.pop()}
-function startRound(r){for(const p of r.players){r.discard.push(...p.cards);p.cards=[];p.status='active'}
+function startRound(r){for(const p of r.players){r.discard.push(...p.cards);p.cards=[];p.acts=[];p.status='active'}
  r.phase='play';r.round++;r.choose=null;r.dealer=(r.dealer+1)%r.players.length;r.turn=r.dealer;
  r.tasks=r.players.map((_,i)=>({k:'draw',p:r.players[(r.dealer+1+i)%r.players.length].id}))}
 function endRound(r){r.tasks=[];r.choose=null;for(const p of r.players){p.last=score(p);p.total+=p.last}
@@ -32,7 +32,7 @@ function take(r,p,c){
 function apply(r,c,from,t){
  if(c==='S'){t.cards.push('S');return}
  r.discard.push(c);log(r,`${from.name} استخدم ${c==='F'?'التجميد':'اقلب ثلاثاً'} على ${t.name}`);
- if(c==='F')t.status='frozen';else r.tasks.unshift({k:'three',p:t.id,left:3,held:[]})}
+ (t.acts||=[]).push(c);r.fx.push({p:t.id,c});if(c==='F')t.status='frozen';else r.tasks.unshift({k:'three',p:t.id,left:3,held:[]})}
 function run(r){while(r.phase==='play'&&!r.choose){
  const t=r.tasks.shift();
  if(!t){if(!active(r).length)return endRound(r);
@@ -50,9 +50,10 @@ function run(r){while(r.phase==='play'&&!r.choose){
    if(p.status==='bust'){r.discard.push(...t.held);t.held=[]}}}
 }}
 function remove(r,id){const i=r.players.findIndex(p=>p.id===id),p=r.players[i];
- r.discard.push(...p.cards);if(r.choose){r.discard.push(r.choose.c);r.choose=null}
+ r.discard.push(...p.cards);const c=r.choose;
+ if(c){c.targets=c.targets.filter(x=>x!==id);if(c.p===id||!c.targets.length){r.discard.push(c.c);r.choose=null}}
  r.tasks=r.tasks.filter(t=>{if(t.p!==id)return true;r.discard.push(...(t.held||[]),...(t.c?[t.c]:[]));return false});
- r.players.splice(i,1);if(r.turn>=i)r.turn--;if(r.dealer>=i)r.dealer--;log(r,`أزال المضيف ${p.name} لتأخره`);
+ r.players.splice(i,1);if(r.turn>=i)r.turn--;if(r.dealer>=i)r.dealer--;log(r,`أزال المضيف ${p.name}`);
  if(r.players.length<2){r.phase='over';r.winner=r.players[0].id;r.tasks=[]}}
 function command(r,me,b){
  const host=r.host===me.id;r.fx=[];
@@ -62,8 +63,9 @@ function command(r,me,b){
  else if(b.cmd==='kick'){if(!host||r.phase!=='lobby'||b.target===me.id)fail('غير مسموح');r.players=r.players.filter(p=>p.id!==b.target)}
  else if(b.cmd==='next'){if(!host||!['round','over'].includes(r.phase))fail('غير مسموح');
   if(r.phase==='over'){r.players.forEach(p=>p.total=0);r.round=0}startRound(r)}
- else if(b.cmd==='remove'){const a=r.choose?r.choose.p:r.players[r.turn]?.id;
-  if(!host||r.phase!=='play'||b.target!==a||a===me.id||!r.limit||Date.now()-r.since<r.limit*1000)fail('لم ينته وقته');remove(r,a)}
+ else if(b.cmd==='remove'){if(!host||!['play','round'].includes(r.phase)||b.target===me.id||!get(r,b.target))fail('غير مسموح');
+  const waiting=!r.choose&&!r.tasks.length,was=r.players[r.turn]?.id===b.target;remove(r,b.target);
+  if(r.phase!=='play'||(waiting&&!was)){r.move++;return}}
  else{if(r.phase!=='play'||b.move!==r.move)fail('تغيّرت حالة اللعبة');
   const actor=get(r,r.choose?r.choose.p:r.players[r.turn].id);
   if(b.cmd==='skip'){if(!host||actor.online)fail('اللاعب متصل');
